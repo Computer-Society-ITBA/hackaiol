@@ -1,11 +1,10 @@
 import {createHash, createHmac, timingSafeEqual} from "crypto";
 import {defineSecret} from "firebase-functions/params";
 
-// Same project-level secrets as the quantum-jam-csitba backoffice, so one
-// set of credentials opens both. Rotating them means setting them again
-// and redeploying both apps' admin functions.
-export const ADMIN_USERNAME = defineSecret("QUANTUMJAM_ADMIN_USERNAME");
-export const ADMIN_PASSWORD = defineSecret("QUANTUMJAM_ADMIN_PASSWORD");
+// Project-level Computer Society admin secrets. Rotating them means
+// setting them again and redeploying the admin function.
+export const ADMIN_USERNAME = defineSecret("CS_ADMIN_USERNAME");
+export const ADMIN_PASSWORD = defineSecret("CS_ADMIN_PASSWORD");
 
 // How long a backoffice session lasts before signing in again.
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;

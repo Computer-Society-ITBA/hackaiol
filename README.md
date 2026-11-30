@@ -123,10 +123,9 @@ before a screen renders. The backoffice loads in its own chunks, so the
 public pages never download it.
 
 The data goes through `hackaiolAdminApi`, an `onRequest` function that
-Hosting serves at `/api/admin/**`. It checks the same
-`QUANTUMJAM_ADMIN_USERNAME` / `QUANTUMJAM_ADMIN_PASSWORD` Functions
-secrets as the quantum-jam-csitba backoffice, so one set of credentials
-opens both. `POST /api/admin/session` checks them over HTTP Basic and
+Hosting serves at `/api/admin/**`. It checks the
+`CS_ADMIN_USERNAME` / `CS_ADMIN_PASSWORD` Functions secrets.
+`POST /api/admin/session` checks them over HTTP Basic and
 returns a token signed with them, valid for 12 hours and kept in
 `sessionStorage`; every other route needs that token. Rotating either
 secret signs everyone out. The secrets already exist in the project,
@@ -139,7 +138,7 @@ no team.
 
 Locally, `npm run dev` proxies `/api/admin` to the Functions emulator.
 Put test credentials in `functions/.secret.local` (git-ignored) as
-`QUANTUMJAM_ADMIN_USERNAME=...` and `QUANTUMJAM_ADMIN_PASSWORD=...`,
+`CS_ADMIN_USERNAME=...` and `CS_ADMIN_PASSWORD=...`,
 then run the emulators as above.
 
 ### Deploying
