@@ -5,18 +5,30 @@ import {defineSecret} from "firebase-functions/params";
 import * as logger from "firebase-functions/logger";
 
 import {
+  ACCEPTANCE_SUBJECT,
   CONFIRMATION_SUBJECT,
   FROM_EMAIL,
   LOGOS,
+  QR_CID,
+  QR_SUBJECT,
   VERIFICATION_SUBJECT,
+  acceptanceText,
+  qrText,
+  renderQrHtml,
+  renderAcceptanceHtml,
   renderSignupConfirmationHtml,
   renderVerificationCodeHtml,
   signupConfirmationText,
   verificationCodeText,
+  type AcceptanceTeam,
   type ConfirmationTeam,
 } from "./emailTemplates";
 
-export type {ConfirmationTeam, Teammate} from "./emailTemplates";
+export type {
+  AcceptanceTeam,
+  ConfirmationTeam,
+  Teammate,
+} from "./emailTemplates";
 
 // Same delivery path as quantum-jam-csitba: direct Gmail SMTP from the club
 // mailbox, with the project-level app password secret both apps share.
@@ -27,6 +39,8 @@ const FROM_NAME = "HackaIOL";
 // functions/lib/lib/email.js. Kept outside src/ since tsc only emits
 // compiled .ts output into lib/.
 const ASSETS_DIR = path.join(__dirname, "..", "..", "assets");
+
+type Attachment = {filename: string; content: Buffer; cid: string};
 
 let transporter: nodemailer.Transporter | null = null;
 const logoCache = new Map<string, Buffer>();
@@ -72,6 +86,7 @@ function readLogo(file: string): Buffer {
  * @param {string} subject Email subject line.
  * @param {string} text Plain-text body.
  * @param {string} html HTML body.
+ * @param {Attachment[]} extra Attachments to send besides the logos.
  * @return {Promise<void>} Resolves once the SMTP server accepts the send.
  */
 async function sendEmail(
@@ -79,6 +94,7 @@ async function sendEmail(
   subject: string,
   text: string,
   html: string,
+  extra: Attachment[] = [],
 ): Promise<void> {
   if (process.env.FUNCTIONS_EMULATOR === "true") {
     logger.info(`[emulator] Email to ${to}, ${subject}\n${text}`);
@@ -91,11 +107,14 @@ async function sendEmail(
       subject,
       text,
       html,
-      attachments: LOGOS.map(({cid, file}) => ({
-        filename: file,
-        content: readLogo(file),
-        cid,
-      })),
+      attachments: [
+        ...LOGOS.map(({cid, file}) => ({
+          filename: file,
+          content: readLogo(file),
+          cid,
+        })),
+        ...extra,
+      ],
     });
   } catch (err) {
     logger.error("Failed to send email", {to, subject, err});
@@ -138,5 +157,48 @@ export async function sendSignupConfirmationEmail(
     CONFIRMATION_SUBJECT,
     signupConfirmationText(name, team),
     renderSignupConfirmationHtml(name, team),
+  );
+}
+
+/**
+ * Sends the acceptance email to a participant whose place is confirmed.
+ * @param {string} email Recipient address.
+ * @param {string} name The participant's name, as typed.
+ * @param {AcceptanceTeam} team The team and the other members.
+ * @return {Promise<void>} Resolves once the send is accepted.
+ */
+export async function sendAcceptanceEmail(
+  email: string,
+  name: string,
+  team: AcceptanceTeam,
+): Promise<void> {
+  await sendEmail(
+    email,
+    ACCEPTANCE_SUBJECT,
+    acceptanceText(name, team),
+    renderAcceptanceHtml(name, team),
+  );
+}
+
+/**
+ * Sends the check-in QR email, with the QR inline.
+ * @param {string} email Recipient address.
+ * @param {string} name The participant's name, as typed.
+ * @param {AcceptanceTeam} team The team and the other accepted members.
+ * @param {Buffer} png The QR image.
+ * @return {Promise<void>} Resolves once the send is accepted.
+ */
+export async function sendQrEmail(
+  email: string,
+  name: string,
+  team: AcceptanceTeam,
+  png: Buffer,
+): Promise<void> {
+  await sendEmail(
+    email,
+    QR_SUBJECT,
+    qrText(name, team),
+    renderQrHtml(name, team),
+    [{filename: "qr-hackaiol.png", content: png, cid: QR_CID}],
   );
 }

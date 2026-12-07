@@ -2,6 +2,7 @@ import type {Request, Response} from "express";
 import {Timestamp} from "firebase-admin/firestore";
 import {HttpsError, onRequest} from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
+import {defineSecret} from "firebase-functions/params";
 
 import {db} from "./admin";
 import {
@@ -12,9 +13,15 @@ import {
   configuredCredentials,
   issueSession,
 } from "./lib/adminAuth";
+import {GMAIL_APP_PASSWORD} from "./lib/email";
 import {isValidEmail, normalizeEmail} from "./lib/otp";
 import {MAX_TEAM_SIZE, teamIdFrom} from "./lib/team";
+import {checkInByToken, sendQr} from "./qr";
 import {optionalString} from "./signup";
+
+// Signs the check-in QRs. Shared with QuantumJam on purpose (no new
+// secret); lib/tickets.ts scopes the signature so the two never mix.
+const QR_SECRET = defineSecret("QUANTUMJAM_QR_SECRET");
 
 const ROUTE_PREFIX = "/api/admin/";
 
@@ -33,7 +40,7 @@ const SIGNUP_FIELDS = [
   "email", "name", "dni", "age", "university", "major", "gradYear",
   "location", "diet", "github", "linkedin", "x", "instagram", "website",
   "teamChoice", "teamId", "status", "createdAt", "updatedAt",
-  "statusUpdatedAt",
+  "statusUpdatedAt", "qrSentAt", "qrClaimedAt", "checkedInAt",
 ] as const;
 const TEAM_FIELDS = [
   "name", "memberCount", "memberEmails", "createdAt", "updatedAt",
@@ -304,12 +311,61 @@ async function deleteTeam(
   });
 }
 
+/**
+ * Reads the QR signing secret.
+ * @return {string} The secret.
+ */
+function qrSecret(): string {
+  let secret = "";
+  try {
+    secret = QR_SECRET.value();
+  } catch {
+    secret = "";
+  }
+  if (!secret) {
+    logger.error("QR signing secret is not configured");
+    throw new Error("QR signing secret is not configured");
+  }
+  return secret;
+}
+
+/**
+ * Checks someone in from a scanned QR.
+ * @param {Record<string, unknown>} body Holds token, the scanned text.
+ * @return {Promise<unknown>} The outcome to show at the door.
+ */
+async function checkIn(body: Record<string, unknown>): Promise<unknown> {
+  const token = typeof body.token === "string" ? body.token : "";
+  return checkInByToken(qrSecret(), token.slice(0, 512));
+}
+
+/**
+ * Emails one accepted participant their check-in QR.
+ * @param {Record<string, unknown>} body Holds email and optional resend.
+ * @return {Promise<unknown>} {result} with what happened.
+ */
+async function sendSignupQr(
+  body: Record<string, unknown>,
+): Promise<unknown> {
+  const outcome = await sendQr(
+    qrSecret(),
+    requireEmail(body.email),
+    body.resend === true,
+  );
+  if (outcome.result === "notFound") {
+    throw new HttpsError("not-found", "Participant not found.");
+  }
+  return outcome;
+}
+
 const WRITES: Record<
   string,
   (body: Record<string, unknown>) => Promise<unknown>
 > = {
   "signups/status": setStatus,
   "signups/team": moveSignup,
+  "signups/qr": sendSignupQr,
+  "checkin": checkIn,
   "teams/rename": renameTeam,
   "teams/delete": deleteTeam,
 };
@@ -375,11 +431,16 @@ async function handleRoute(
  *                                {email, newTeamName}
  * POST /api/admin/teams/rename   {teamId, name}
  * POST /api/admin/teams/delete   {teamId}
+ * POST /api/admin/signups/qr     {email, resend?} emails the check-in QR
+ * POST /api/admin/checkin        {token} checks in a scanned QR
  *
  * Every route but /session takes `Authorization: Bearer <token>`.
  */
 export const hackaiolAdminApi = onRequest(
-  {region: "us-central1", secrets: [ADMIN_USERNAME, ADMIN_PASSWORD]},
+  {
+    region: "us-central1",
+    secrets: [ADMIN_USERNAME, ADMIN_PASSWORD, QR_SECRET, GMAIL_APP_PASSWORD],
+  },
   async (req, res) => {
     res.set("Cache-Control", "private, no-store");
     res.set("X-Robots-Tag", "noindex");

@@ -25,12 +25,19 @@ export const PARTICIPANT_FIELDS = [
 
 export const TEAM_FIELDS = ['teamName', 'teamSize'] as const
 
+// Check-in QR and door scan, kept out of PARTICIPANT_FIELDS so the side
+// panel shows them in its own section instead of as raw details.
+export const ENTRY_FIELDS = ['qrSentAt', 'checkedInAt'] as const
+
 export type FilterField =
-  (typeof PARTICIPANT_FIELDS)[number] | (typeof TEAM_FIELDS)[number]
+  | (typeof PARTICIPANT_FIELDS)[number]
+  | (typeof TEAM_FIELDS)[number]
+  | (typeof ENTRY_FIELDS)[number]
 
 export const FILTER_FIELDS: readonly FilterField[] = [
   ...PARTICIPANT_FIELDS,
   ...TEAM_FIELDS,
+  ...ENTRY_FIELDS,
 ]
 
 export const FILTER_OPS = ['contains', 'is', 'empty', 'notEmpty'] as const
@@ -165,6 +172,7 @@ const CSV_COLUMNS = [
   ...PARTICIPANT_FIELDS,
   'teamName',
   'teamSize',
+  ...ENTRY_FIELDS,
 ] as const
 
 function csvCell(value: string): string {

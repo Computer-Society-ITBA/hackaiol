@@ -12,13 +12,19 @@ export const FROM_EMAIL = "computersociety@itba.edu.ar";
 // TODO: swap for the real event page once the domain is decided.
 export const EVENT_PAGE_URL = "https://csitba-hackaiol.web.app";
 
-// TODO: fill in the venue once it is confirmed.
 const EVENT = {
   date: "12 DIC",
   dateLong: "12 de diciembre",
+  weekday: "Sábado",
   time: "11 a 19 h",
-  place: "TBA",
+  place: "Torre Qiub",
+  floor: "Piso 23",
+  street: "Av. Juan B. Justo 1539, Palermo, CABA",
+  address: "Av. Juan B. Justo 1539, Piso 23, Palermo, CABA",
 };
+
+const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=" +
+  encodeURIComponent("Torre Qiub, Av. Juan B. Justo 1539, CABA");
 
 const INSTAGRAM_URL = "https://www.instagram.com/computer.society.itba/";
 const LINKEDIN_URL = "https://www.linkedin.com/company/30092847/";
@@ -154,22 +160,44 @@ function renderCoupon(label: string, innerHtml: string): string {
 }
 
 /**
- * The primary action, like the site's green tape.
+ * The primary action, like the site's full width green button: label on
+ * the left and a dark round badge with a green arrow on the right.
  * @param {string} href Link target.
  * @param {string} label Button text.
  * @return {string} Table HTML.
  */
 function renderButton(href: string, label: string): string {
   return `
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+      border="0">
       <tr>
         <td bgcolor="${COLOR.green}" style="background-color:${COLOR.green};
-          border-radius:10px;">
-          <a href="${href}" style="display:inline-block;padding:16px 28px;
-            font-family:${FONT};font-size:18px;line-height:1;font-weight:700;
-            text-transform:uppercase;color:${COLOR.ink};
-            text-decoration:none;">${label}&nbsp;&nbsp;<span
-            style="font-size:10px;vertical-align:middle;">&#9650;</span></a>
+          border-radius:16px;padding:8px 8px 8px 24px;">
+          <table role="presentation" width="100%" cellpadding="0"
+            cellspacing="0" border="0">
+            <tr>
+              <td valign="middle">
+                <a href="${href}" style="display:block;font-family:${FONT};
+                  font-size:18px;line-height:24px;font-weight:700;
+                  color:${COLOR.ink};text-decoration:none;">${label}</a>
+              </td>
+              <td valign="middle" align="right" width="44">
+                <a href="${href}" style="text-decoration:none;">
+                  <table role="presentation" cellpadding="0" cellspacing="0"
+                    border="0">
+                    <tr>
+                      <td width="44" height="44" align="center"
+                        valign="middle" bgcolor="${COLOR.ink}"
+                        style="width:44px;height:44px;border-radius:22px;
+                          background-color:${COLOR.ink};font-family:${FONT};
+                          font-size:22px;line-height:44px;font-weight:700;
+                          color:${COLOR.green};">&#8594;</td>
+                    </tr>
+                  </table>
+                </a>
+              </td>
+            </tr>
+          </table>
         </td>
       </tr>
     </table>`;
@@ -561,4 +589,174 @@ export function promoText(firstName: string, token?: string): string {
     `${PROMO_CTA} ${promoLinks(token).click}\n\n` +
     `${IOL_TITLE}\n` +
     IOL_LINES.join(" ");
+}
+
+export type AcceptanceTeam = {
+  name: string;
+  /** The other members of the team, without the recipient. */
+  teammates: Teammate[];
+};
+
+export const ACCEPTANCE_SUBJECT = "Quedaste en HackaIOL, te esperamos el 12/12";
+
+/**
+ * Renders the acceptance email: the place is confirmed, with when and
+ * where, the team, the mandatory DNI and the ask to warn if they can't go.
+ * @param {string} name The participant's name, as typed.
+ * @param {AcceptanceTeam} team The team and the other members.
+ * @return {string} The full HTML document.
+ */
+export function renderAcceptanceHtml(
+  name: string,
+  team: AcceptanceTeam,
+): string {
+  return renderShell(`
+    <p style="${TYPE.eyebrow}">Lugar confirmado</p>
+    <p style="${TYPE.title}">&iexcl;Quedaste, ${escapeHtml(name)}!</p>
+    <p style="${TYPE.body}">
+      Revisamos tu inscripci&oacute;n y tenemos el gusto de contarte que
+      fuiste aceptado/a para participar de HackaIOL. Tu lugar ya est&aacute;
+      confirmado y te esperamos para pasar el d&iacute;a construyendo con tu
+      equipo.
+    </p>
+    <p style="${TYPE.body}">
+      <strong style="color:${COLOR.text};">&iquest;No vas a poder
+      venir?</strong> Avisanos respondiendo este mail lo antes posible,
+      as&iacute; le damos tu lugar a otra persona que qued&oacute; en lista
+      de espera.
+    </p>
+    ${space(32)}
+    ${renderCoupon("Cu&aacute;ndo y d&oacute;nde", `
+      <p style="${TYPE.heading};margin-top:6px;">
+        ${EVENT.weekday} ${EVENT.dateLong}
+      </p>
+      <p style="${TYPE.small};margin-top:0;">
+        De ${EVENT.time}, con un after de networking al final.
+      </p>
+      ${space(14)}
+      <p style="${TYPE.heading}">${EVENT.place}</p>
+      <p style="${TYPE.small};margin-top:0;">${EVENT.address}</p>`)}
+    ${space(16)}
+    ${renderCoupon("Tu equipo", `
+      <p style="${TYPE.heading};margin-top:6px;">
+        ${escapeHtml(team.name)}
+      </p>
+      ${renderTeammates(team.teammates)}`)}
+    ${space(32)}
+    <p style="${TYPE.eyebrow}">DNI obligatorio</p>
+    <p style="${TYPE.body}">
+      Para entrar al edificio <strong style="color:${COLOR.text};">tenés
+      que venir s&iacute; o s&iacute; con tu DNI</strong>. Sin DNI no vas a
+      poder ingresar. Tra&eacute; tambi&eacute;n tu notebook con el cargador.
+    </p>
+    ${space(32)}
+    ${renderButton(MAPS_URL, "C&oacute;mo llegar")}
+  `, true);
+}
+
+/**
+ * Plain-text version of the acceptance email.
+ * @param {string} name The participant's name, as typed.
+ * @param {AcceptanceTeam} team The team and the other members.
+ * @return {string} Text body.
+ */
+export function acceptanceText(name: string, team: AcceptanceTeam): string {
+  return `¡Quedaste, ${name}!\n\n` +
+    "Revisamos tu inscripción y tenemos el gusto de contarte que fuiste " +
+    "aceptado/a para participar de HackaIOL. Tu lugar ya está confirmado " +
+    "y te esperamos para pasar el día construyendo con tu equipo.\n\n" +
+    "¿No vas a poder venir? Avisanos respondiendo este mail lo antes " +
+    "posible, así le damos tu lugar a otra persona que quedó en lista de " +
+    "espera.\n\n" +
+    `Fecha: ${EVENT.weekday} ${EVENT.dateLong}\n` +
+    `Horario: ${EVENT.time}, con un after de networking al final\n` +
+    `Sede: ${EVENT.place}, ${EVENT.address}\n\n` +
+    `Tu equipo: ${team.name}\n` +
+    team.teammates.map((mate) => `${mate.name} (${mate.email})\n`)
+      .join("") +
+    "\nDNI obligatorio: para entrar al edificio tenés que venir sí o sí " +
+    "con tu DNI. Sin DNI no vas a poder ingresar. Traé también tu " +
+    "notebook con el cargador.\n\n" +
+    `Cómo llegar: ${MAPS_URL}`;
+}
+
+// The check-in QR email: a short title, the QR, the practical reminders
+// (DNI, punctuality, warn if they can't come), the team with the other
+// accepted members, and when and where with the floor spelled out.
+export const QR_CID = "checkin-qr";
+const QR_SIZE = 240;
+
+export const QR_SUBJECT = "Tu QR para entrar a HackaIOL";
+
+/**
+ * Renders the check-in QR email.
+ * @param {string} name The participant's name, as typed.
+ * @param {AcceptanceTeam} team The team and the other accepted members.
+ * @return {string} The full HTML document.
+ */
+export function renderQrHtml(name: string, team: AcceptanceTeam): string {
+  const strong = (text: string) =>
+    `<strong style="color:${COLOR.text};">${text}</strong>`;
+  return renderShell(`
+    <p style="${TYPE.title};margin-top:0;">&iexcl;Nos vemos el s&aacute;bado,
+      ${escapeHtml(name)}!</p>
+    <p style="${TYPE.body}">
+      Este es tu QR para entrar. ${strong("No te olvides de traer tu DNI")},
+      sin DNI no pod&eacute;s ingresar al edificio.
+    </p>
+    ${space(24)}
+    <table role="presentation" align="center" cellpadding="0"
+      cellspacing="0" border="0" bgcolor="#ffffff"
+      style="margin:0 auto;background-color:#ffffff;border-radius:12px;">
+      <tr>
+        <td style="padding:14px;">
+          <img src="cid:${QR_CID}" width="${QR_SIZE}" height="${QR_SIZE}"
+            alt="QR de ingreso a HackaIOL" style="display:block;border:0;">
+        </td>
+      </tr>
+    </table>
+    ${space(24)}
+    <p style="${TYPE.body}">
+      ${strong("Lleg&aacute; puntual a las 11 h")}, arrancamos a horario.
+    </p>
+    <p style="${TYPE.body}">
+      Si no vas a poder venir, ${strong("por favor avisanos")} respondiendo
+      este mail, as&iacute; le damos tu lugar a otra persona.
+    </p>
+    ${space(32)}
+    ${renderCoupon("Tu equipo", `
+      <p style="${TYPE.heading};margin-top:6px;">${escapeHtml(team.name)}</p>
+      ${renderTeammates(team.teammates)}`)}
+    ${space(16)}
+    ${renderCoupon("Cu&aacute;ndo y d&oacute;nde", `
+      <p style="${TYPE.heading};margin-top:6px;">
+        ${EVENT.weekday} ${EVENT.dateLong}, de ${EVENT.time}
+      </p>
+      ${space(14)}
+      <p style="${TYPE.heading}">${EVENT.place}, ${EVENT.floor}</p>
+      <p style="${TYPE.small};margin-top:0;">${EVENT.street}</p>`)}
+    ${space(32)}
+    ${renderButton(MAPS_URL, "C&oacute;mo llegar")}
+  `, true);
+}
+
+/**
+ * Plain-text version of the check-in QR email.
+ * @param {string} name The participant's name, as typed.
+ * @param {AcceptanceTeam} team The team and the other accepted members.
+ * @return {string} Text body.
+ */
+export function qrText(name: string, team: AcceptanceTeam): string {
+  return `¡Nos vemos el sábado, ${name}!\n\n` +
+    "Tu QR para entrar va adjunto a este mail. No te olvides de traer tu " +
+    "DNI, sin DNI no podés ingresar al edificio.\n\n" +
+    "Llegá puntual a las 11 h, arrancamos a horario.\n\n" +
+    "Si no vas a poder venir, por favor avisanos respondiendo este mail, " +
+    "así le damos tu lugar a otra persona.\n\n" +
+    `Tu equipo ${team.name}\n` +
+    team.teammates.map((mate) => `${mate.name} (${mate.email})\n`)
+      .join("") +
+    `\n${EVENT.weekday} ${EVENT.dateLong}, de ${EVENT.time}\n` +
+    `${EVENT.place}, ${EVENT.floor}\n${EVENT.street}\n\n` +
+    `Cómo llegar ${MAPS_URL}`;
 }

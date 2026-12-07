@@ -26,6 +26,7 @@ type Notice = { kind: 'ok' | 'error'; text: string }
 const NAV = [
   { to: '/admin/participants', key: 'participants' },
   { to: '/admin/teams', key: 'teams' },
+  { to: '/admin/checkin', key: 'checkin' },
 ] as const
 
 /**
@@ -119,8 +120,9 @@ export default function AdminLayout() {
     [],
   )
   const context = useMemo<AdminContext | null>(
-    () => (data ? { data, participants, busy, run, notify } : null),
-    [data, participants, busy, run, notify],
+    () =>
+      data ? { data, participants, busy, run, notify, reload: load } : null,
+    [data, participants, busy, run, notify, load],
   )
 
   if (!hasSession) {
@@ -145,7 +147,7 @@ export default function AdminLayout() {
       <meta name="robots" content="noindex, nofollow" />
       <div className="relative z-10 min-h-screen">
         <header className="border-b border-white/10 bg-[#120729]">
-          <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6">
+          <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
             <nav className="flex h-8 items-center gap-1">
               {NAV.map((item) => (
                 <NavLink
@@ -153,7 +155,7 @@ export default function AdminLayout() {
                   to={item.to}
                   className={({ isActive }) =>
                     cn(
-                      'inline-flex h-8 items-center rounded-lg px-3 text-sm font-semibold transition-colors',
+                      'inline-flex h-8 items-center rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition-colors',
                       isActive
                         ? 'bg-white/12 text-white'
                         : 'text-brand-text-dim hover:text-white',

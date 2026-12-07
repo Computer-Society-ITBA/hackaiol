@@ -264,7 +264,8 @@
     "all": "Todos",
     "nav": {
       "participants": "Participantes",
-      "teams": "Equipos"
+      "teams": "Equipos",
+      "checkin": "Check-in"
     },
     "login": {
       "title": "Ingresar al backoffice de HackaIOL",
@@ -323,7 +324,9 @@
       "status": "Estado",
       "createdAt": "Inscripción",
       "teamName": "Nombre del equipo",
-      "teamSize": "Integrantes del equipo"
+      "teamSize": "Integrantes del equipo",
+      "qrSentAt": "QR enviado",
+      "checkedInAt": "Ingreso"
     },
     "teamChoice": {
       "create": "Creó el equipo",
@@ -391,7 +394,62 @@
       "rename": "Renombrar",
       "delete": "Eliminar",
       "confirmDelete_one": "¿Eliminar {{name}}? Su integrante sigue inscripto, sin equipo.",
-      "confirmDelete_other": "¿Eliminar {{name}}? Sus {{count}} integrantes siguen inscriptos, sin equipo."
+      "confirmDelete_other": "¿Eliminar {{name}}? Sus {{count}} integrantes siguen inscriptos, sin equipo.",
+      "sendQr_one": "Enviar QR ({{count}})",
+      "sendQr_other": "Enviar QR ({{count}})"
+    },
+    "checkin": {
+      "summary": "{{checked}} de {{accepted}} aceptados ingresaron, {{sent}} ya tienen el QR",
+      "sendPending_one": "Enviar QR a {{count}} aceptado",
+      "sendPending_other": "Enviar QR a {{count}} aceptados",
+      "sendYes_one": "Sí, enviar a {{count}}",
+      "sendYes_other": "Sí, enviar a {{count}}",
+      "sending": "Enviando {{done}} de {{total}}",
+      "sentAll_one": "QR enviado a {{count}} persona",
+      "sentAll_other": "QR enviado a {{count}} personas",
+      "sentSome": "QR enviado a {{sent}} de {{total}}, {{failed}} fallaron. Probá de nuevo",
+      "stuck_one": "El envío a {{names}} quedó sin confirmar. Revisá si le llegó y reenvialo desde su ficha",
+      "stuck_other": "{{count}} envíos quedaron sin confirmar ({{names}}). Revisá si les llegó y reenvialo desde su ficha",
+      "scanner": "Escáner",
+      "startCamera": "Abrir cámara",
+      "stopCamera": "Cerrar cámara",
+      "scannerHint": "Abrí la cámara y apuntá al QR que cada participante recibió por mail",
+      "cameraError": "No pudimos abrir la cámara. Revisá los permisos del navegador",
+      "arrived": "Ingresaron ({{count}})",
+      "noneYet": "Todavía no ingresó nadie",
+      "result": {
+        "ok": "{{name}} puede entrar",
+        "already": "{{name}} ya ingresó el {{time}}",
+        "notAccepted": "{{name}} no está aceptado",
+        "invalid": "QR inválido",
+        "error": "No pudimos validar el QR. Probá de nuevo"
+      }
+    },
+    "qr": {
+      "title": "Entrada",
+      "qr": "QR",
+      "sent": "Enviado el {{time}}",
+      "inProgress": "Envío sin confirmar",
+      "notSent": "No enviado",
+      "checkedIn": "Ingreso",
+      "notYet": "Todavía no",
+      "send": "Enviar QR",
+      "resend": "Reenviar QR",
+      "resendConfirm": "¿Reenviarlo? Le llega otro mail con el mismo QR",
+      "resendYes": "Sí, reenviar",
+      "onlyAccepted": "El QR solo se manda a participantes aceptados con equipo",
+      "outcome": {
+        "sent": "QR enviado a {{name}}",
+        "alreadySent": "{{name}} ya tenía el QR",
+        "inProgress": "Hay un envío sin confirmar para {{name}}",
+        "notAccepted": "{{name}} no está aceptado",
+        "noTeam": "{{name}} no tiene equipo"
+      },
+      "short": {
+        "sent": "Enviado",
+        "inProgress": "Sin confirmar",
+        "notSent": "No enviado"
+      }
     }
   }
 }

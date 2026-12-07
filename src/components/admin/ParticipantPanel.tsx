@@ -14,7 +14,9 @@ import { Button } from '@/components/ui/button'
 import {
   SIGNUP_STATUSES,
   moveSignup,
+  sendQr,
   setSignupStatus,
+  type QrOutcome,
   type SignupStatus,
   type TeamTarget,
 } from '@/lib/adminApi'
@@ -51,11 +53,12 @@ export function ParticipantPanel({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const { data, participants, busy, run } = useAdmin()
+  const { data, participants, busy, run, notify } = useAdmin()
   const formatDate = useDateFormat()
   const baseId = useId()
   const [target, setTarget] = useState(p.teamId ?? NO_TEAM)
   const [newName, setNewName] = useState('')
+  const [confirmResend, setConfirmResend] = useState(false)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -79,6 +82,21 @@ export function ParticipantPanel({
         status: t(`admin.status.${status}`).toLowerCase(),
       }),
     )
+
+  const qrSentOrClaimed = Boolean(p.qrSentAt || p.qrClaimedAt)
+  const canSendQr = p.status === 'accepted' && Boolean(p.teamId)
+
+  const sendTicket = async (resend: boolean) => {
+    setConfirmResend(false)
+    // Filled inside run, which only reports success or failure.
+    const sent: { outcome?: QrOutcome } = {}
+    const ok = await run(async () => {
+      sent.outcome = await sendQr(p.email, resend)
+    })
+    if (ok && sent.outcome) {
+      notify(t(`admin.qr.outcome.${sent.outcome}`, { name: p.name || p.email }))
+    }
+  }
 
   // The page keys this panel by email and team, so a successful move
   // remounts it with the form reset to the new team.
@@ -146,6 +164,70 @@ export function ParticipantPanel({
               label: t(`admin.status.${status}`),
             }))}
           />
+        </Section>
+
+        <Section title={t('admin.qr.title')}>
+          <dl className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm leading-5">
+            <dt className="text-brand-text-dim">{t('admin.qr.qr')}</dt>
+            <dd
+              className={cn(
+                p.qrSentAt
+                  ? 'text-white'
+                  : p.qrClaimedAt
+                    ? 'text-brand-orange'
+                    : 'text-brand-text-dim',
+              )}
+            >
+              {p.qrSentAt
+                ? t('admin.qr.sent', { time: formatDate(p.qrSentAt) })
+                : p.qrClaimedAt
+                  ? t('admin.qr.inProgress')
+                  : t('admin.qr.notSent')}
+            </dd>
+            <dt className="text-brand-text-dim">{t('admin.qr.checkedIn')}</dt>
+            <dd
+              className={cn(
+                p.checkedInAt ? 'text-brand-green' : 'text-brand-text-dim',
+              )}
+            >
+              {p.checkedInAt ? formatDate(p.checkedInAt) : t('admin.qr.notYet')}
+            </dd>
+          </dl>
+          {!canSendQr ? (
+            <p className="text-brand-text-dim mt-4 text-xs leading-4">
+              {t('admin.qr.onlyAccepted')}
+            </p>
+          ) : confirmResend ? (
+            <div className="mt-4 space-y-2">
+              <p className="text-brand-orange text-sm leading-5">
+                {t('admin.qr.resendConfirm')}
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setConfirmResend(false)}
+                >
+                  {t('admin.cancel')}
+                </Button>
+                <Button disabled={busy} onClick={() => void sendTicket(true)}>
+                  {t('admin.qr.resendYes')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              variant={qrSentOrClaimed ? 'outline' : 'default'}
+              disabled={busy}
+              className="mt-4"
+              onClick={() =>
+                qrSentOrClaimed
+                  ? setConfirmResend(true)
+                  : void sendTicket(false)
+              }
+            >
+              {qrSentOrClaimed ? t('admin.qr.resend') : t('admin.qr.send')}
+            </Button>
+          )}
         </Section>
 
         <Section title={t('admin.participants.team')}>

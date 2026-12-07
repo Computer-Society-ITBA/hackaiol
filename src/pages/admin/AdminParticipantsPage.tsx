@@ -23,6 +23,7 @@ import {
   SURFACE_CLASSES,
   Segmented,
 } from '@/components/admin/ui'
+import { needsQr, useSendQrs } from '@/components/admin/useSendQrs'
 import { Button } from '@/components/ui/button'
 import {
   SIGNUP_STATUSES,
@@ -31,7 +32,7 @@ import {
 } from '@/lib/adminApi'
 import { cn } from '@/lib/utils'
 
-const COLUMN_COUNT = 7
+const COLUMN_COUNT = 9
 
 // Every cell shares the same horizontal padding, so headers, member
 // rows and team rows start their text on the same vertical lines.
@@ -47,6 +48,9 @@ export default function AdminParticipantsPage() {
   const formatDate = useDateFormat()
   const [params, setParams] = useSearchParams()
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  // The team whose QR send is waiting for confirmation, then being sent.
+  const [qrTeam, setQrTeam] = useState<string | null>(null)
+  const { send: sendQrs, progress: qrProgress } = useSendQrs()
 
   // Filters live in the URL, so a filtered view survives a reload, moving
   // between screens and can be shared with another organizer.
@@ -197,6 +201,30 @@ export default function AdminParticipantsPage() {
         )}
       >
         {formatDate(p.createdAt)}
+      </td>
+      <td className={cn(CELL, 'hidden whitespace-nowrap sm:table-cell')}>
+        {p.qrSentAt ? (
+          <span className="text-brand-green">{t('admin.qr.short.sent')}</span>
+        ) : p.qrClaimedAt ? (
+          <span className="text-brand-orange">
+            {t('admin.qr.short.inProgress')}
+          </span>
+        ) : p.status === 'accepted' ? (
+          <span className="text-brand-text-dim">
+            {t('admin.qr.short.notSent')}
+          </span>
+        ) : (
+          <span className="text-white/30">-</span>
+        )}
+      </td>
+      <td
+        className={cn(
+          CELL,
+          'hidden whitespace-nowrap tabular-nums md:table-cell',
+          p.checkedInAt ? 'text-white' : 'text-white/30',
+        )}
+      >
+        {p.checkedInAt ? formatDate(p.checkedInAt) : '-'}
       </td>
       <td className={CELL} onClick={(e) => e.stopPropagation()}>
         <select
@@ -387,6 +415,12 @@ export default function AdminParticipantsPage() {
               <th className={cn(HEAD, 'hidden lg:table-cell')}>
                 {t('admin.fields.createdAt')}
               </th>
+              <th className={cn(HEAD, 'hidden sm:table-cell')}>
+                {t('admin.qr.qr')}
+              </th>
+              <th className={cn(HEAD, 'hidden md:table-cell')}>
+                {t('admin.fields.checkedInAt')}
+              </th>
               <th className={cn(HEAD, 'w-34 sm:w-42')}>
                 {t('admin.fields.status')}
               </th>
@@ -409,11 +443,14 @@ export default function AdminParticipantsPage() {
                   const allMembersSelected = memberEmails.every((email) =>
                     selected.has(email),
                   )
-                  const teamEmails = team
-                    ? participants
-                        .filter((p) => p.teamId === team.id)
-                        .map((p) => p.email)
+                  const teamMembers = team
+                    ? participants.filter((p) => p.teamId === team.id)
                     : []
+                  const teamEmails = teamMembers.map((p) => p.email)
+                  const teamQrEmails = teamMembers
+                    .filter(needsQr)
+                    .map((p) => p.email)
+                  const qrHere = team !== null && qrTeam === team.id
                   return (
                     <Fragment key={team?.id ?? '__none__'}>
                       <tr className="h-12 border-t border-white/10 bg-white/[0.04]">
@@ -455,6 +492,49 @@ export default function AdminParticipantsPage() {
                             )}
                             {team && (
                               <span className="ml-auto hidden shrink-0 gap-2 sm:flex">
+                                {qrHere && qrProgress ? (
+                                  <Button variant="outline" size="sm" disabled>
+                                    {t('admin.checkin.sending', qrProgress)}
+                                  </Button>
+                                ) : qrHere ? (
+                                  <>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => setQrTeam(null)}
+                                    >
+                                      {t('admin.cancel')}
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      disabled={busy}
+                                      onClick={() =>
+                                        void sendQrs(teamQrEmails).finally(() =>
+                                          setQrTeam(null),
+                                        )
+                                      }
+                                    >
+                                      {t('admin.checkin.sendYes', {
+                                        count: teamQrEmails.length,
+                                      })}
+                                    </Button>
+                                  </>
+                                ) : (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={
+                                      busy ||
+                                      qrProgress !== null ||
+                                      teamQrEmails.length === 0
+                                    }
+                                    onClick={() => setQrTeam(team.id)}
+                                  >
+                                    {t('admin.teams.sendQr', {
+                                      count: teamQrEmails.length,
+                                    })}
+                                  </Button>
+                                )}
                                 <Button
                                   variant="outline"
                                   size="sm"

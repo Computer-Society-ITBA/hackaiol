@@ -15,6 +15,8 @@ export type AdminContext = {
   run: (action: () => Promise<unknown>, success?: string) => Promise<boolean>
   /** Shows a short confirmation that dismisses itself. */
   notify: (text: string) => void
+  /** Fetches the data again. An expired session goes back to sign-in. */
+  reload: () => Promise<void>
 }
 
 /** Data and actions shared by every screen under AdminLayout. */

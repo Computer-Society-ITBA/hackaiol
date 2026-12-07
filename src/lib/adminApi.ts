@@ -27,6 +27,9 @@ export type AdminSignup = {
   createdAt: string | null
   updatedAt: string | null
   statusUpdatedAt: string | null
+  qrSentAt: string | null
+  qrClaimedAt: string | null
+  checkedInAt: string | null
 }
 
 export type AdminTeam = {
@@ -229,4 +232,56 @@ export async function deleteTeam(
   return (await call('POST', 'teams/delete', requireSession(), {
     teamId,
   })) as { unassigned: number }
+}
+
+// Must match CheckInResult in functions/src/qr.ts.
+export type CheckInResult =
+  | { result: 'ok'; name: string; team: string }
+  | { result: 'already'; name: string; team: string; checkedInAt: string }
+  | { result: 'notAccepted'; name: string; team: string }
+  | { result: 'invalid' }
+
+function isCheckInResult(body: unknown): body is CheckInResult {
+  const { result, name, team, checkedInAt } = body as Record<string, unknown>
+  if (result === 'invalid') return true
+  if (typeof name !== 'string' || typeof team !== 'string') return false
+  if (result === 'ok' || result === 'notAccepted') return true
+  return result === 'already' && typeof checkedInAt === 'string'
+}
+
+/** Checks someone in from the text of a scanned QR. */
+export async function checkIn(token: string): Promise<CheckInResult> {
+  const body = await call('POST', 'checkin', requireSession(), { token })
+  if (!isCheckInResult(body)) throw new AdminApiError('unavailable')
+  return body
+}
+
+// Must match QrResult in functions/src/qr.ts, minus notFound, which the
+// API answers with a 404.
+export const QR_OUTCOMES = [
+  'sent',
+  'alreadySent',
+  'inProgress',
+  'notAccepted',
+  'noTeam',
+] as const
+export type QrOutcome = (typeof QR_OUTCOMES)[number]
+
+/**
+ * Emails an accepted participant their check-in QR. The server never
+ * sends it twice unless `resend` is set.
+ */
+export async function sendQr(
+  email: string,
+  resend = false,
+): Promise<QrOutcome> {
+  const body = await call('POST', 'signups/qr', requireSession(), {
+    email,
+    resend,
+  })
+  const result = (body as { result?: unknown }).result
+  if (!QR_OUTCOMES.includes(result as QrOutcome)) {
+    throw new AdminApiError('unavailable')
+  }
+  return result as QrOutcome
 }
